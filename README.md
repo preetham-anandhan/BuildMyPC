@@ -1,76 +1,100 @@
-# BuildMyPC AI 🖥️
+# BuildMyPC AI
 
-An AI-powered PC build generator. Enter your budget and preferences — GPT-4o instantly recommends the best compatible components with real FPS estimates, performance scores, and a full price breakdown.
+An AI-powered PC build generator. Enter your budget, currency, workload, and preferences to generate a compatible 8-part PC component list with estimated game FPS, workload performance scores, price breakdown charts, side-by-side build comparison, and save/export tools.
 
-**Live demo:** [See Demo](http://localhost:5173/demo) (click "See Demo" on the landing page — no API key needed)
-
----
-
-## Screenshots
-
-> Landing page → Build form → AI-generated results with charts, FPS cards, and performance scores.
+A built-in `/demo` route loads a sample INR build directly in the browser without requiring an OpenAI API key.
 
 ---
 
 ## Features
 
-- 🤖 **AI Build Generation** — GPT-4o selects optimal components for your budget and purpose
-- 🌍 **Multi-Currency** — INR ₹, USD $, EUR € with market-accurate pricing
-- 🎮 **FPS Estimates** — 8 games × 3 resolutions (1080p / 1440p / 4K) with animated cards
-- 📊 **Performance Scores** — Gaming, Programming, Editing, Future-Proof, Value
-- 🥧 **Price Breakdown** — Interactive pie chart showing spend per component
-- ⚖️ **Compare Mode** — Generate a second build and compare side by side
-- 💾 **Save & Export** — Local storage, PDF download, copy to clipboard, share URL
-- 🌑 **Dark Mode** — Glassmorphism UI with Framer Motion animations
-- 📱 **Responsive** — Desktop, tablet, and mobile
+- **AI Build Generation:** Uses OpenAI Chat Completions (JSON mode, `gpt-4o` by default) to recommend 8 required components (`CPU`, `GPU`, `Motherboard`, `RAM`, `Storage`, `PSU`, `Cabinet`, `CPU Cooler`).
+- **Multi-Currency Support:** Supports `INR`, `USD`, and `EUR` with server-side minimum budget validation (`INR 20000`, `USD 300`, `EUR 280`).
+- **Workload and Preference Controls:** Supports primary purpose (`Gaming`, `Streaming`, `Programming`, `Video Editing`, `AI / Machine Learning`, `General Use`), gaming resolution (`1080p`, `1440p`, `4K`), target FPS (`60`, `120`, `144`, `240`), brand preference, RGB preference, Wi-Fi requirement, upgrade-friendly option, and compact build toggle.
+- **FPS Estimates:** Displays estimated frame rates for 8 games across `1080p`, `1440p`, and `4K`.
+- **Performance Scores and Price Breakdown:** Visualizes workload scores and per-component spend with Recharts.
+- **Compare Mode:** Generates a second build at an alternative budget for side-by-side comparison.
+- **Save and Export:** Saves builds in `localStorage` (`buildmypc_saved_builds`), exports builds to PDF (`jspdf` + `html2canvas`), copies build text to clipboard, and copies shareable URLs.
+- **API Rate Limiting:** Protects `/api` endpoints with `express-rate-limit` (10 requests per minute per IP) alongside `helmet` and `cors`.
 
 ---
 
 ## Tech Stack
 
 | Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
-| Animations | Framer Motion |
-| Icons / Charts | Lucide React, Recharts |
-| Backend | Node.js, Express, TypeScript |
-| AI | OpenAI GPT-4o (model is configurable) |
-| Frontend Deploy | Vercel |
-| Backend Deploy | Render |
+|---|---|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, React Router 6 |
+| Animations & UI | Framer Motion, Lucide React, Recharts |
+| Export | `jspdf`, `html2canvas` |
+| Backend | Node.js, Express, TypeScript, Zod, Helmet, `express-rate-limit` |
+| AI | OpenAI SDK (`gpt-4o` default, configurable via `OPENAI_MODEL`) |
+| Monorepo | npm workspaces (`client`, `server`, `shared`) |
+| Deployment | Vercel (`client/vercel.json`), Render (`server/render.yaml`) |
 
 ---
 
 ## Project Structure
 
-```
-buildmypc-ai/
-├── client/                   # React + Vite frontend
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── ui/           # Button, Card, Navbar, ProgressBar…
-│   │   │   ├── landing/      # Hero, Features, FloatingCard
-│   │   │   ├── form/         # BuildForm with all inputs
-│   │   │   └── results/      # ComponentCard, FPSSection, PriceBreakdown…
-│   │   ├── pages/            # LandingPage, BuildPage, ResultsPage…
-│   │   ├── store/            # Global state (buildStore.ts)
-│   │   ├── utils/            # api.ts, formatters.ts
-│   │   └── types/            # TypeScript types
-│   ├── .env.example
-│   ├── tailwind.config.js
-│   └── vite.config.ts
-│
-├── server/                   # Express backend
-│   ├── src/
-│   │   ├── routes/           # POST /api/generate-build
-│   │   ├── openai.ts         # OpenAI client + error handling
-│   │   ├── prompt.ts         # AI prompt builder
-│   │   └── index.ts          # Express server entry
-│   └── .env.example
-│
-├── shared/                   # Shared TypeScript types
+```text
+BuildMyPC/
 ├── .gitignore
-└── README.md
+├── README.md
+├── package.json                  # npm workspaces root scripts
+├── package-lock.json
+├── client/                       # React + TypeScript + Vite frontend
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   ├── tsconfig.node.json
+│   ├── vercel.json
+│   ├── vite.config.ts
+│   ├── public/
+│   │   └── favicon.svg
+│   └── src/
+│       ├── App.tsx
+│       ├── index.css
+│       ├── main.tsx
+│       ├── vite-env.d.ts
+│       ├── components/
+│       │   ├── form/BuildForm.tsx
+│       │   ├── landing/{FeaturesSection.tsx, FloatingCard.tsx, HeroSection.tsx}
+│       │   ├── results/{AIExplanation.tsx, CompareMode.tsx, ComponentCard.tsx, ComponentsGrid.tsx, FPSSection.tsx, PerformanceMeter.tsx, PriceBreakdown.tsx, SaveExport.tsx}
+│       │   └── ui/{Badge.tsx, Button.tsx, Card.tsx, Navbar.tsx, ProgressBar.tsx, Tooltip.tsx}
+│       ├── pages/{BuildPage.tsx, DemoPage.tsx, LandingPage.tsx, ResultsPage.tsx, SavedBuildsPage.tsx}
+│       ├── store/buildStore.ts
+│       ├── types/index.ts
+│       └── utils/{api.ts, formatters.ts}
+├── server/                       # Express + TypeScript backend
+│   ├── .env.example
+│   ├── package.json
+│   ├── render.yaml
+│   ├── tsconfig.json
+│   └── src/
+│       ├── index.ts              # Express app, rate limiter, GET /health
+│       ├── openai.ts             # OpenAI client and error handling
+│       ├── prompt.ts             # System/user prompt builder
+│       ├── types.ts
+│       └── routes/generate.ts    # POST /api/generate-build
+└── shared/                       # Shared TypeScript interfaces (@buildmypc/shared)
+    ├── package.json
+    ├── tsconfig.json
+    └── src/index.ts
 ```
+
+---
+
+## Frontend Routes
+
+| Route | Page | Description |
+|---|---|---|
+| `/` | `LandingPage` | Overview, feature highlights, and workflow |
+| `/build` | `BuildPage` | Interactive PC build configuration form |
+| `/results` | `ResultsPage` | Generated parts list, charts, FPS estimates, and export tools |
+| `/saved` | `SavedBuildsPage` | Manage builds saved in `localStorage` |
+| `/demo` | `DemoPage` | Loads a sample build into `/results` without an API key |
 
 ---
 
@@ -78,116 +102,62 @@ buildmypc-ai/
 
 ### Prerequisites
 
-- Node.js 18 or higher
-- An OpenAI API key with credits — get one at [platform.openai.com](https://platform.openai.com)
+- Node.js 18 or higher and npm
+- An OpenAI API key (`OPENAI_API_KEY`) for live build generation (optional if using `/demo`)
 
-### 1. Clone the repo
+### 1. Install Dependencies
 
-```bash
-git clone https://github.com/YOUR_USERNAME/buildmypc-ai.git
-cd buildmypc-ai
-```
-
-### 2. Install dependencies
+From the repository root:
 
 ```bash
-# Install in each package
-cd client && npm install && cd ..
-cd server && npm install && cd ..
+npm run install:all
 ```
 
-### 3. Set up environment variables
+### 2. Configure Environment Variables
 
-**Server** — copy the example and fill in your key:
+**Server:**
+- Windows (PowerShell): `Copy-Item server\.env.example server\.env`
+- macOS / Linux: `cp server/.env.example server/.env`
+
+Set `OPENAI_API_KEY` inside `server/.env`.
+
+**Client:**
+- Windows (PowerShell): `Copy-Item client\.env.example client\.env`
+- macOS / Linux: `cp client/.env.example client/.env`
+
+Note: `client/.env.example` contains `VITE_API_URL=https://your-backend.onrender.com` for production. For local development, clear `VITE_API_URL` (set `VITE_API_URL=`) or set `VITE_API_URL=http://localhost:3001` so requests go to your local backend via Vite's `/api` proxy.
+
+### 3. Run Locally
+
+Run both frontend (`http://localhost:5173`) and backend (`http://localhost:3001`) together from the root:
 
 ```bash
-cp server/.env.example server/.env
-```
-
-Open `server/.env` and set:
-
-```env
-OPENAI_API_KEY=sk-...your-real-key-here...
-OPENAI_MODEL=gpt-4o
-PORT=3001
-ALLOWED_ORIGINS=http://localhost:5173
-NODE_ENV=development
-```
-
-**Client** — the default works in development (Vite proxies to the server automatically):
-
-```bash
-cp client/.env.example client/.env
-```
-
-Leave `VITE_API_URL` empty in the `.env` file for local dev.
-
-### 4. Run both servers
-
-Open **two terminals**:
-
-**Terminal 1 — Backend:**
-```bash
-cd server
 npm run dev
-# Running on http://localhost:3001
 ```
 
-**Terminal 2 — Frontend:**
+Or run them in separate terminals:
+
 ```bash
-cd client
-npm run dev
-# Open http://localhost:5173
+# Terminal 1 - Backend
+npm run dev --workspace=server
+
+# Terminal 2 - Frontend
+npm run dev --workspace=client
 ```
 
-### 5. Try the demo (no API key needed)
+### 4. Build and Lint
 
-Click **"See Demo"** on the landing page to load a pre-built example instantly.
+```bash
+# Build all workspaces (shared, client, server)
+npm run build
 
----
+# Lint client and server
+npm run lint --workspace=client
+npm run lint --workspace=server
 
-## Deployment
-
-### Backend → Render (free tier works)
-
-1. Push this repo to GitHub
-2. Go to [render.com](https://render.com) → **New Web Service**
-3. Connect your GitHub repo
-4. Set these options:
-   - **Root Directory:** `server`
-   - **Build Command:** `npm install && npm run build`
-   - **Start Command:** `npm start`
-   - **Node Version:** 18
-5. Add Environment Variables in the Render dashboard:
-
-   | Key | Value |
-   |-----|-------|
-   | `OPENAI_API_KEY` | `sk-...your-key...` |
-   | `OPENAI_MODEL` | `gpt-4o` |
-   | `PORT` | `10000` |
-   | `ALLOWED_ORIGINS` | `https://your-app.vercel.app` |
-   | `NODE_ENV` | `production` |
-
-6. Click **Deploy**. Copy the URL Render gives you (e.g. `https://buildmypc-ai.onrender.com`)
-
-### Frontend → Vercel (free tier)
-
-1. Go to [vercel.com](https://vercel.com) → **New Project**
-2. Import your GitHub repo
-3. Set these options:
-   - **Root Directory:** `client`
-   - **Framework Preset:** Vite
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-4. Add Environment Variable:
-
-   | Key | Value |
-   |-----|-------|
-   | `VITE_API_URL` | `https://buildmypc-ai.onrender.com` ← your Render URL |
-
-5. Click **Deploy**
-
-> ✅ Deploy the **backend first**, then copy its URL into the Vercel env variable.
+# Preview built client
+npm run preview --workspace=client
+```
 
 ---
 
@@ -196,67 +166,45 @@ Click **"See Demo"** on the landing page to load a pre-built example instantly.
 ### Server (`server/.env`)
 
 | Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `OPENAI_API_KEY` | ✅ Yes | — | Your OpenAI API key |
-| `OPENAI_MODEL` | No | `gpt-4o` | Model name — can use `gpt-4-turbo` or `gpt-3.5-turbo` |
-| `OPENAI_BASE_URL` | No | OpenAI default | Override for alternative providers |
-| `PORT` | No | `3001` | Port the server listens on |
-| `ALLOWED_ORIGINS` | No | all | Comma-separated list of allowed CORS origins |
-| `NODE_ENV` | No | `development` | `development` or `production` |
+|---|---|---|---|
+| `OPENAI_API_KEY` | Yes | — | OpenAI API key |
+| `OPENAI_MODEL` | No | `gpt-4o` | OpenAI model ID |
+| `OPENAI_BASE_URL` | No | OpenAI default | Optional base URL for OpenAI-compatible providers |
+| `PORT` | No | `3001` | Express server port (`10000` in `server/render.yaml`) |
+| `ALLOWED_ORIGINS` | No | Allow all | Comma-separated allowed CORS origins |
+| `NODE_ENV` | No | `development` | Environment mode (`development` or `production`) |
 
 ### Client (`client/.env`)
 
 | Variable | Required | Description |
-|----------|----------|-------------|
-| `VITE_API_URL` | No (dev) | Your backend URL. Leave empty locally — Vite proxies automatically. In production set to your Render URL. |
+|---|---|---|
+| `VITE_API_URL` | Production only | Backend base URL (leave empty in local dev to use Vite's `/api` proxy) |
+| `VITE_APP_NAME` | No | Application display name (`BuildMyPC AI` in `.env.example`) |
+| `VITE_APP_URL` | No | Deployed frontend URL |
 
 ---
 
-## Common Issues
-
-**Build generation fails / "quota exceeded"**
-Your OpenAI API key has no credits. Go to [platform.openai.com/settings/billing](https://platform.openai.com/settings/billing) and add a payment method. Free-tier keys have a $0 quota.
-
-**CORS error in browser console**
-The `ALLOWED_ORIGINS` on your Render backend must include your exact Vercel URL (no trailing slash).
-
-**Render service sleeps after inactivity**
-Render free tier spins down after 15 minutes of no traffic. The first request after sleep takes ~30 seconds. Upgrade to a paid instance or use [UptimeRobot](https://uptimerobot.com) to ping it every 10 minutes.
-
-**Vite dev server can't reach the backend**
-Make sure the backend is running on port 3001 before starting the frontend. The `vite.config.ts` proxies `/api` → `localhost:3001`.
-
----
-
-## API
+## API Endpoints
 
 ### `POST /api/generate-build`
 
-```json
-{
-  "formData": {
-    "budget": 80000,
-    "currency": "INR",
-    "primaryPurpose": "Gaming",
-    "gamingResolution": "1440p",
-    "targetFPS": 144,
-    "brandPreference": "No Preference",
-    "wifiRequired": true,
-    "rgbPreference": "Moderate",
-    "futureUpgradeFriendly": true,
-    "compactBuild": false
-  }
-}
-```
-
-Returns a full `PCBuild` object with components, FPS estimates, performance scores, upgrade suggestions, and AI reasoning.
+Accepts `{ "formData": { ... } }` (validated with Zod) and returns `{ "success": true, "build": { ... } }` containing the 8 recommended components, FPS estimates, performance scores, upgrade path, warnings, and reasoning. Rate-limited to 10 requests per minute per IP.
 
 ### `GET /health`
 
-Returns `{ "status": "ok" }` — useful for uptime monitoring.
+Returns:
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2026-01-01T00:00:00.000Z",
+  "version": "1.0.0"
+}
+```
 
 ---
 
-## License
+## Deployment
 
-MIT — free to use, modify, and deploy.
+- **Backend (Render):** Defined in `server/render.yaml` (`rootDir: server`, build `npm install && npm run build`, start `npm start`, `PORT=10000`). Set `OPENAI_API_KEY` and `ALLOWED_ORIGINS` in Render.
+- **Frontend (Vercel):** Set Root Directory to `client`, Framework Preset to `Vite`, and configure `VITE_API_URL` to your deployed backend URL. `client/vercel.json` handles SPA routing.
